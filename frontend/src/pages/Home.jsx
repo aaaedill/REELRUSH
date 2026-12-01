@@ -1,15 +1,10 @@
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  motion,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-} from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Clapperboard,
   Play,
   ArrowRight,
-  Sparkles,
   SlidersHorizontal,
   Shuffle,
   CheckCircle2,
@@ -17,49 +12,226 @@ import {
 
 const EASE = [0.22, 1, 0.36, 1];
 
+// Mode palette. Home is red; Movies is Prime blue; Series is Netflix red.
+const MODES = [
+  {
+    key: "movies",
+    path: "/movies",
+    label: "Movies",
+    aria: "Decide my movie",
+    icon: Clapperboard,
+    color: "#00A8E0",
+    rgb: "0,168,224",
+  },
+  {
+    key: "series",
+    path: "/series",
+    label: "Series",
+    aria: "Decide my series",
+    icon: Play,
+    color: "#E50914",
+    rgb: "229,9,20",
+  },
+];
+
+const STEPS = [
+  { icon: Clapperboard, title: "Pick a mode" },
+  { icon: SlidersHorizontal, title: "Choose genres" },
+  { icon: Shuffle, title: "Spin" },
+  { icon: CheckCircle2, title: "Watch" },
+];
+
+// Decorative only: a rolling "mood" reel. Not tied to app data.
+const MOODS = [
+  "Action",
+  "Comedy",
+  "Thriller",
+  "Romance",
+  "Sci-Fi",
+  "Horror",
+  "Drama",
+  "Mystery",
+];
+
+// Film sprocket holes, drawn with a repeating gradient.
+const SPROCKETS = {
+  backgroundImage:
+    "repeating-linear-gradient(90deg, rgba(255,255,255,0.16) 0 6px, transparent 6px 14px)",
+};
+
+// Fades content out toward both edges.
+const EDGE_FADE = {
+  maskImage:
+    "linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent)",
+  WebkitMaskImage:
+    "linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent)",
+};
+
+// Isolated so the reel's interval only re-renders this component,
+// never the whole page.
+function MoodReel({ reduceMotion }) {
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    if (reduceMotion) return undefined;
+    const id = setInterval(
+      () => setIndex((prev) => (prev + 1) % MOODS.length),
+      2200
+    );
+    return () => clearInterval(id);
+  }, [reduceMotion]);
+
+  const count = MOODS.length;
+  const half = Math.floor(count / 2);
+
+  return (
+    <div aria-hidden="true" className="mx-auto w-full max-w-sm lg:max-w-lg">
+      <p className="mb-3 text-[9px] font-semibold uppercase tracking-[0.34em] text-zinc-600 sm:text-[10px] lg:text-xs">
+        Tonight's mood
+      </p>
+
+      <div className="relative py-1" style={EDGE_FADE}>
+        <div className="h-[3px] w-full" style={SPROCKETS} />
+
+        <div className="relative my-1.5 h-9 overflow-hidden lg:h-11">
+          {/* The projector gate: marks the current frame */}
+          <span className="absolute inset-y-0 left-[35%] w-[30%] rounded-md border border-[#E50914]/50 bg-[#E50914]/[0.08] shadow-[0_0_24px_rgba(229,9,20,0.22)]" />
+
+          {MOODS.map((mood, i) => {
+            // Circular distance from the active frame.
+            const offset = ((i - index + count + half) % count) - half;
+            const distance = Math.abs(offset);
+            return (
+              <motion.span
+                key={mood}
+                initial={false}
+                animate={{
+                  x: `${offset * 100}%`,
+                  opacity: distance === 0 ? 1 : distance === 1 ? 0.4 : 0,
+                }}
+                transition={{ duration: reduceMotion ? 0 : 0.7, ease: EASE }}
+                className={`absolute inset-y-0 left-[35%] flex w-[30%] items-center justify-center text-xs font-semibold tracking-wide sm:text-sm lg:text-base ${
+                  distance === 0 ? "text-white" : "text-zinc-400"
+                }`}
+              >
+                {mood}
+              </motion.span>
+            );
+          })}
+        </div>
+
+        <div className="h-[3px] w-full" style={SPROCKETS} />
+      </div>
+    </div>
+  );
+}
+
+// A mode card shaped like a cinema ticket.
+function TicketCard({ mode, reduceMotion, onSelect, onSpotlight, onLight }) {
+  const Icon = mode.icon;
+
+  return (
+    <motion.button
+      type="button"
+      aria-label={mode.aria}
+      onClick={onSelect}
+      onMouseMove={onSpotlight}
+      onMouseEnter={() => onLight(mode.key, true)}
+      onMouseLeave={() => onLight(mode.key, false)}
+      onFocus={() => onLight(mode.key, true)}
+      onBlur={() => onLight(mode.key, false)}
+      whileHover={reduceMotion ? undefined : { y: -4 }}
+      whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+      transition={{ type: "spring", stiffness: 300, damping: 26 }}
+      style={{
+        "--c": mode.color,
+        "--b": `rgba(${mode.rgb},0.32)`,
+        "--bh": `rgba(${mode.rgb},0.75)`,
+        "--sh": `rgba(${mode.rgb},0.26)`,
+        background: `linear-gradient(165deg, rgba(${mode.rgb},0.16), rgba(${mode.rgb},0.025) 68%)`,
+      }}
+      className="group relative flex min-h-[148px] cursor-pointer touch-manipulation select-none flex-col overflow-hidden rounded-2xl border border-[color:var(--b)] text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] transition-[border-color,box-shadow] duration-500 [-webkit-tap-highlight-color:transparent] hover:border-[color:var(--bh)] hover:shadow-[0_20px_60px_var(--sh),inset_0_1px_0_rgba(255,255,255,0.1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--c)] focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:min-h-[176px] lg:min-h-[220px] lg:rounded-3xl"
+    >
+      {/* Cursor spotlight (hover-capable devices only) */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100 [@media(hover:none)]:hidden"
+        style={{
+          background: `radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(${mode.rgb},0.22), transparent 70%)`,
+        }}
+      />
+
+      {/* One-time light sweep on load */}
+      {!reduceMotion && (
+        <motion.span
+          aria-hidden="true"
+          initial={{ x: "-160%" }}
+          animate={{ x: "360%" }}
+          transition={{ duration: 1.4, delay: 1.3, ease: EASE }}
+          className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/[0.09] to-transparent"
+        />
+      )}
+
+      {/* Top accent line */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-70 transition-opacity duration-500 group-hover:opacity-100"
+        style={{
+          background: `linear-gradient(90deg, transparent, ${mode.color}, transparent)`,
+        }}
+      />
+
+      {/* Ticket body */}
+      <span className="relative flex flex-1 items-start justify-between p-4 sm:p-5 lg:p-7">
+        <span
+          className="flex h-10 w-10 items-center justify-center rounded-full border transition-[transform,box-shadow] duration-500 ease-out group-hover:-rotate-6 group-hover:scale-105 group-hover:shadow-[0_0_24px_var(--sh)] sm:h-12 sm:w-12 lg:h-16 lg:w-16"
+          style={{
+            color: mode.color,
+            borderColor: `rgba(${mode.rgb},0.45)`,
+            background: `rgba(${mode.rgb},0.1)`,
+          }}
+        >
+          <Icon className="h-[18px] w-[18px] sm:h-5 sm:w-5 lg:h-7 lg:w-7" />
+        </span>
+        <span className="mt-1 hidden text-[8px] font-semibold min-[360px]:block uppercase tracking-[0.24em] text-white/30 sm:text-[9px] lg:text-[11px]">
+          Admit one
+        </span>
+      </span>
+
+      {/* Perforation with side notches */}
+      <span aria-hidden="true" className="relative block h-4">
+        <span className="absolute -left-2 top-0 h-4 w-4 rounded-full border border-[color:var(--b)] bg-black transition-colors duration-500 group-hover:border-[color:var(--bh)]" />
+        <span className="absolute -right-2 top-0 h-4 w-4 rounded-full border border-[color:var(--b)] bg-black transition-colors duration-500 group-hover:border-[color:var(--bh)]" />
+        <span className="absolute inset-x-4 top-1/2 border-t border-dashed border-[color:var(--b)]" />
+      </span>
+
+      {/* Ticket stub */}
+      <span className="relative flex items-center justify-between gap-2 px-4 pb-4 pt-2 sm:px-5 sm:pb-5 lg:px-7 lg:pb-7 lg:pt-4">
+        <span className="text-xl font-bold tracking-tight sm:text-2xl lg:text-4xl">
+          {mode.label}
+        </span>
+        <span
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--b)] text-[color:var(--c)] transition-colors duration-500 group-hover:bg-[color:var(--c)] group-hover:text-white sm:h-8 sm:w-8 lg:h-11 lg:w-11"
+        >
+          <ArrowRight className="h-3.5 w-3.5 transition-transform duration-500 ease-out group-hover:translate-x-0.5 lg:h-5 lg:w-5" />
+        </span>
+      </span>
+    </motion.button>
+  );
+}
+
 function Home() {
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
+  const pageRef = useRef(null);
 
-  // Ambient hero glow drifts slightly slower than the page (parallax).
-  const { scrollY } = useScroll();
-  const glowY = useTransform(scrollY, [0, 700], [0, reduceMotion ? 0 : 120]);
-  const glowOpacity = useTransform(scrollY, [0, 600], [1, 0.25]);
-
-  const steps = [
-    {
-      number: "01",
-      icon: Clapperboard,
-      title: "Choose your experience",
-      description: "Movies or series? Tell us what you're in the mood for.",
-    },
-    {
-      number: "02",
-      icon: SlidersHorizontal,
-      title: "Pick your genres",
-      description: "Choose the genres you feel like watching today.",
-    },
-    {
-      number: "03",
-      icon: Shuffle,
-      title: "Hit Spin",
-      description: "Watch the posters shuffle as we make the decision for you.",
-    },
-    {
-      number: "04",
-      icon: CheckCircle2,
-      title: "Your next watch is ready",
-      description: "Discover your selected title and all the details you need.",
-    },
-  ];
-
-  // Page-load entrance. Falls back to a plain fade for reduced motion.
+  // Page-load entrance. Plain fade for reduced motion.
   const enter = (y, duration, delay = 0, blur = false) =>
     reduceMotion
       ? {
           initial: { opacity: 0 },
           animate: { opacity: 1 },
-          transition: { duration: 0.3, delay: 0 },
+          transition: { duration: 0.3 },
         }
       : {
           initial: blur
@@ -72,23 +244,20 @@ function Home() {
         };
 
   // Scroll-in reveal (plays once).
-  const reveal = (delay = 0, y = 18) =>
+  const reveal = (delay = 0, y = 14) =>
     reduceMotion
       ? {
           initial: { opacity: 0 },
           whileInView: { opacity: 1 },
-          viewport: { once: true, margin: "-40px" },
+          viewport: { once: true, margin: "-30px" },
           transition: { duration: 0.3 },
         }
       : {
           initial: { opacity: 0, y },
           whileInView: { opacity: 1, y: 0 },
-          viewport: { once: true, margin: "-40px" },
-          transition: { duration: 0.7, delay, ease: EASE },
+          viewport: { once: true, margin: "-30px" },
+          transition: { duration: 0.6, delay, ease: EASE },
         };
-
-  const cardHover = reduceMotion ? undefined : { y: -4 };
-  const cardTap = reduceMotion ? undefined : { scale: 0.985 };
 
   // Cursor-follow spotlight: writes CSS variables directly on the element,
   // so it never triggers a React re-render.
@@ -98,325 +267,199 @@ function Home() {
     e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
   };
 
-  return (
-    <main className="relative min-h-screen overflow-x-clip bg-black text-white antialiased selection:bg-[#E50914]/40 selection:text-white">
-      {/* Ambient glow (decorative, same red as the theme) */}
-      <motion.div
-        aria-hidden="true"
-        style={{ y: glowY, opacity: glowOpacity }}
-        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[85svh] bg-[radial-gradient(ellipse_60%_55%_at_50%_0%,rgba(229,9,20,0.13),transparent_70%)]"
-      />
+  // "House lights": the room takes on the colour of the focused ticket.
+  // Also written straight to the DOM, so no re-render.
+  const handleLight = (key, on) => {
+    const style = pageRef.current?.style;
+    if (!style) return;
+    style.setProperty(`--light-${key}`, on ? "1" : "0");
+    // Dim the default red glow while the blue one is on.
+    if (key === "movies") style.setProperty("--light-home", on ? "0" : "1");
+  };
 
-      {/* Header */}
+  return (
+    <main
+      ref={pageRef}
+      className="relative isolate flex min-h-screen flex-col overflow-x-clip bg-black text-white antialiased selection:bg-[#E50914]/40 selection:text-white"
+    >
+      {/* Ambient projector light */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[640px]"
+      >
+        <div
+          className="absolute inset-0 transition-opacity duration-700"
+          style={{
+            opacity: "var(--light-home, 1)",
+            background:
+              "radial-gradient(60% 55% at 50% 0%, rgba(229,9,20,0.13), transparent 100%)",
+          }}
+        />
+        {MODES.map((mode) => (
+          <div
+            key={mode.key}
+            className="absolute inset-0 transition-opacity duration-700"
+            style={{
+              opacity: `var(--light-${mode.key}, 0)`,
+              background: `radial-gradient(70% 70% at 50% 25%, rgba(${mode.rgb},0.13), transparent 100%)`,
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Header: logo left, tagline right */}
       <motion.header
         initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
         animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease: EASE }}
-        className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-8 sm:py-4 lg:px-12 lg:py-6"
+        className="relative mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-8 sm:py-5 lg:px-12 lg:py-7"
       >
         <div className="group flex min-w-0 cursor-default items-center gap-2">
           <Clapperboard
             size={20}
             className="shrink-0 text-[#E50914] drop-shadow-[0_0_8px_rgba(229,9,20,0.55)] transition-transform duration-500 ease-out group-hover:-rotate-6 group-hover:scale-110 lg:h-6 lg:w-6"
           />
-
-          <h1 className="text-sm font-bold tracking-[0.16em] sm:text-base lg:text-xl">
+          <h1 className="text-sm font-bold tracking-[0.2em] sm:text-base lg:text-xl">
             REEL<span className="text-[#E50914]">RUSH</span>
           </h1>
         </div>
 
-        <div className="hidden cursor-default items-center gap-2 text-[9px] tracking-[0.16em] text-zinc-500 transition-colors duration-300 hover:text-zinc-300 sm:flex md:text-[10px] md:tracking-[0.2em] lg:text-xs">
+        <div className="flex shrink-0 cursor-default items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.02] px-3 py-1.5 text-[10px] font-medium tracking-[0.12em] text-zinc-500 backdrop-blur transition-colors duration-300 hover:border-white/20 hover:text-zinc-300 sm:text-[11px] sm:tracking-[0.16em] lg:px-4 lg:py-2 lg:text-xs">
           <span className="relative flex h-1.5 w-1.5 shrink-0">
             {!reduceMotion && (
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#E50914] opacity-60" />
             )}
             <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#E50914] shadow-[0_0_8px_rgba(229,9,20,0.8)]" />
           </span>
-          YOUR PERSONAL WATCH DECISION HELPER
+          <span className="sm:hidden">Watch decider</span>
+          <span className="hidden sm:inline">Your personal watch decider</span>
         </div>
+
+        {/* Hairline under the header */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-4 bottom-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"
+        />
       </motion.header>
 
-      {/* Subtle accent hairline (draws in from the centre on load) */}
-      <motion.div
-        aria-hidden="true"
-        initial={reduceMotion ? { opacity: 0 } : { scaleX: 0, opacity: 0 }}
-        animate={reduceMotion ? { opacity: 1 } : { scaleX: 1, opacity: 1 }}
-        transition={{ duration: 1.2, delay: 0.2, ease: EASE }}
-        className="pointer-events-none relative z-10 h-px w-full bg-gradient-to-r from-transparent via-[#E50914]/50 to-transparent"
-      />
-
-      {/* Hero */}
-      <section className="relative z-10 mx-auto flex min-h-[calc(100svh-58px)] w-full max-w-4xl flex-col items-center justify-center px-4 pb-10 pt-8 text-center sm:px-8 sm:pb-14 sm:pt-10 lg:min-h-[calc(100svh-80px)] lg:max-w-5xl lg:pb-20 lg:pt-14">
-        <motion.div
-          {...enter(16, 0.7)}
-          className="mb-5 flex max-w-full cursor-default items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[9px] font-medium tracking-[0.16em] text-zinc-300 shadow-[0_0_30px_rgba(229,9,20,0.12),inset_0_1px_0_rgba(255,255,255,0.06)] transition-[border-color,box-shadow] duration-500 hover:border-[#E50914]/30 hover:shadow-[0_0_40px_rgba(229,9,20,0.2),inset_0_1px_0_rgba(255,255,255,0.08)] sm:mb-6 sm:gap-2 sm:px-3.5 sm:text-[10px] sm:tracking-[0.22em] lg:mb-8 lg:px-4 lg:py-2 lg:text-[11px]"
-        >
-          <Sparkles size={11} className="shrink-0 text-[#E50914]" />
-          LESS DECIDING. MORE WATCHING.
-        </motion.div>
-
-        {/* Headline: one orchestrated, staggered line-by-line reveal */}
-        <h2 className="max-w-3xl text-balance text-[1.5rem] font-extrabold leading-[1.12] tracking-tight min-[390px]:text-[1.75rem] sm:text-4xl sm:leading-[1.1] md:text-5xl lg:max-w-5xl lg:text-6xl xl:text-7xl 2xl:text-8xl">
-          <motion.span {...enter(22, 0.9, 0.1, true)} className="block">
-            CAN'T DECIDE
+      {/* Everything between header and footer shares one column */}
+      <section className="mx-auto flex w-full max-w-3xl flex-col items-center px-4 pb-2 pt-9 text-center sm:px-8 sm:pt-14 lg:max-w-6xl lg:px-12 lg:pt-20">
+        {/* Headline + subtext */}
+        <h2 className="max-w-4xl text-balance text-[1.9rem] font-extrabold leading-[1.06] tracking-[-0.04em] min-[390px]:text-[2.1rem] sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl">
+          <motion.span {...enter(22, 0.9, 0.1, true)} className="block text-zinc-400">
+            Can't decide
           </motion.span>
-
-          <motion.span {...enter(22, 0.9, 0.22, true)} className="block">
-            <motion.span
-              animate={
-                reduceMotion
-                  ? undefined
-                  : { backgroundPosition: ["0% 50%", "100% 50%"] }
-              }
-              transition={{
-                duration: 6,
-                repeat: Infinity,
-                repeatType: "reverse",
-                ease: "easeInOut",
-              }}
-              style={{ backgroundPosition: "0% 50%" }}
-              className="bg-gradient-to-r from-zinc-400 via-white to-zinc-400 bg-[length:220%_auto] bg-clip-text text-transparent"
-            >
-              WHAT TO WATCH?
-            </motion.span>
+          <motion.span {...enter(22, 0.9, 0.22, true)} className="block text-white">
+            what to watch?
           </motion.span>
-
-          <motion.span {...enter(22, 0.9, 0.34, true)} className="block">
-            <span
-              className="text-[#E50914]"
-              style={{ textShadow: "0 0 40px rgba(229,9,20,0.45)" }}
-            >
-              LET US DECIDE.
-            </span>
+          <motion.span
+            {...enter(22, 0.9, 0.36, true)}
+            className="block pb-1 text-[#E50914]"
+            style={{ textShadow: "0 0 48px rgba(229,9,20,0.5)" }}
+          >
+            Let us decide.
           </motion.span>
         </h2>
 
+        {/* Lens-flare underline */}
+        <motion.span
+          aria-hidden="true"
+          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scaleX: 0 }}
+          animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scaleX: 1 }}
+          transition={{ duration: 1.1, delay: 0.7, ease: EASE }}
+          className="mt-3 block h-px w-40 bg-gradient-to-r from-transparent via-[#E50914] to-transparent shadow-[0_0_14px_rgba(229,9,20,0.7)] sm:w-64 lg:mt-4 lg:w-96"
+        />
+
         <motion.p
-          {...enter(16, 0.7, 0.5)}
-          className="mt-4 max-w-xl text-pretty text-xs leading-6 text-zinc-400 sm:mt-5 sm:text-[13px] sm:leading-7 md:text-sm lg:mt-7 lg:max-w-2xl lg:text-base lg:leading-8"
+          {...enter(14, 0.7, 0.5)}
+          className="mt-4 max-w-md text-pretty text-[13px] leading-5 tracking-wide text-zinc-400 sm:mt-5 sm:text-base sm:leading-6 lg:mt-6 lg:max-w-xl lg:text-lg lg:leading-7"
         >
-          Too many movies. Too many series. Too much time deciding. Choose your
-          mood, pick your genres, hit Spin, and let REELRUSH choose your next
-          watch. No endless scrolling. No more indecision. Just one spin away
-          from your next favourite.
+          One spin. One pick. No more endless scrolling.
         </motion.p>
 
-        {/* Selection */}
+        {/* Mode choice: always side by side */}
         <motion.div
-          {...enter(20, 0.8, 0.65)}
-          className="mt-8 w-full max-w-xl sm:mt-10 lg:mt-14 lg:max-w-2xl"
+          {...enter(22, 0.9, 0.65)}
+          className="mt-8 grid w-full max-w-xl grid-cols-2 gap-3 sm:mt-10 sm:gap-4 lg:mt-12 lg:max-w-3xl lg:gap-6"
         >
-          <div className="mb-4 flex items-center gap-3 sm:mb-5 lg:mb-7">
-            <span className="h-px flex-1 bg-gradient-to-r from-transparent to-white/15" />
-            <p className="text-[9px] font-semibold tracking-[0.22em] text-zinc-500 sm:text-[10px] sm:tracking-[0.3em] lg:text-[11px]">
-              WHAT ARE WE DECIDING TODAY?
-            </p>
-            <span className="h-px flex-1 bg-gradient-to-l from-transparent to-white/15" />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-6">
-            {/* Movies - Amazon Prime Blue */}
-            <motion.button
-              type="button"
-              onClick={() => navigate("/movies")}
-              onMouseMove={handleSpotlight}
-              whileHover={cardHover}
-              whileTap={cardTap}
-              transition={{ type: "spring", stiffness: 300, damping: 24 }}
-              className="group relative min-h-[148px] cursor-pointer touch-manipulation select-none overflow-hidden rounded-xl border border-[#00A8E0]/25 bg-[#05080C] p-3.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-[border-color,box-shadow] duration-300 [-webkit-tap-highlight-color:transparent] hover:border-[#00A8E0]/70 hover:shadow-[0_16px_50px_rgba(0,168,224,0.22),inset_0_1px_0_rgba(255,255,255,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:min-h-0 sm:rounded-2xl sm:p-5 lg:p-7"
-            >
-              {/* Static corner glow */}
-              <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-[#00A8E0]/10 blur-3xl transition-colors duration-500 group-hover:bg-[#00A8E0]/25" />
-              {/* Cursor spotlight (hover-capable devices only) */}
-              <div
-                className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100 [@media(hover:none)]:hidden"
-                style={{
-                  background:
-                    "radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(0,168,224,0.16), transparent 70%)",
-                }}
-              />
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#00A8E0]/70 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-
-              <div className="relative flex h-full flex-col">
-                <div className="mb-4 flex h-9 w-9 items-center justify-center rounded-lg border border-[#00A8E0]/25 bg-[#00A8E0]/10 text-[#00A8E0] transition-[box-shadow,transform] duration-300 group-hover:-rotate-3 group-hover:scale-105 group-hover:shadow-[0_0_22px_rgba(0,168,224,0.35)] sm:mb-5 sm:h-10 sm:w-10 sm:rounded-xl lg:mb-7 lg:h-12 lg:w-12">
-                  <Clapperboard size={18} className="lg:h-6 lg:w-6" />
-                </div>
-
-                <h3 className="text-base font-semibold sm:text-lg lg:text-2xl">
-                  Movies
-                </h3>
-
-                <p className="mt-1 text-[11px] leading-4 text-zinc-400 sm:text-xs sm:leading-5 lg:mt-2 lg:text-sm lg:leading-6">
-                  Let us pick your next movie.
-                </p>
-
-                <div className="mt-auto flex items-end justify-between gap-2 pt-4 sm:pt-5 lg:pt-7">
-                  <span className="text-[9px] font-semibold leading-tight tracking-[0.12em] text-[#00A8E0] transition-[letter-spacing] duration-300 group-hover:tracking-[0.16em] sm:text-[10px] sm:tracking-widest sm:group-hover:tracking-[0.2em] lg:text-xs">
-                    DECIDE MY MOVIE
-                  </span>
-
-                  <ArrowRight
-                    size={15}
-                    className="shrink-0 text-[#00A8E0] transition-transform duration-300 ease-out group-hover:translate-x-1.5 lg:h-5 lg:w-5"
-                  />
-                </div>
-              </div>
-            </motion.button>
-
-            {/* Series - Netflix Red */}
-            <motion.button
-              type="button"
-              onClick={() => navigate("/series")}
-              onMouseMove={handleSpotlight}
-              whileHover={cardHover}
-              whileTap={cardTap}
-              transition={{ type: "spring", stiffness: 300, damping: 24 }}
-              className="group relative min-h-[148px] cursor-pointer touch-manipulation select-none overflow-hidden rounded-xl border border-[#E50914]/25 bg-[#0C0406] p-3.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-[border-color,box-shadow] duration-300 [-webkit-tap-highlight-color:transparent] hover:border-[#E50914]/70 hover:shadow-[0_16px_50px_rgba(229,9,20,0.22),inset_0_1px_0_rgba(255,255,255,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50914]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:min-h-0 sm:rounded-2xl sm:p-5 lg:p-7"
-            >
-              {/* Static corner glow */}
-              <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-[#E50914]/10 blur-3xl transition-colors duration-500 group-hover:bg-[#E50914]/25" />
-              {/* Cursor spotlight (hover-capable devices only) */}
-              <div
-                className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100 [@media(hover:none)]:hidden"
-                style={{
-                  background:
-                    "radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(229,9,20,0.16), transparent 70%)",
-                }}
-              />
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#E50914]/70 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-
-              <div className="relative flex h-full flex-col">
-                <div className="mb-4 flex h-9 w-9 items-center justify-center rounded-lg border border-[#E50914]/25 bg-[#E50914]/10 text-[#E50914] transition-[box-shadow,transform] duration-300 group-hover:rotate-3 group-hover:scale-105 group-hover:shadow-[0_0_22px_rgba(229,9,20,0.35)] sm:mb-5 sm:h-10 sm:w-10 sm:rounded-xl lg:mb-7 lg:h-12 lg:w-12">
-                  <Play size={18} className="lg:h-6 lg:w-6" />
-                </div>
-
-                <h3 className="text-base font-semibold sm:text-lg lg:text-2xl">
-                  Series
-                </h3>
-
-                <p className="mt-1 text-[11px] leading-4 text-zinc-400 sm:text-xs sm:leading-5 lg:mt-2 lg:text-sm lg:leading-6">
-                  Let us find your next binge-worthy series.
-                </p>
-
-                <div className="mt-auto flex items-end justify-between gap-2 pt-4 sm:pt-5 lg:pt-7">
-                  <span className="text-[9px] font-semibold leading-tight tracking-[0.12em] text-[#E50914] transition-[letter-spacing] duration-300 group-hover:tracking-[0.16em] sm:text-[10px] sm:tracking-widest sm:group-hover:tracking-[0.2em] lg:text-xs">
-                    DECIDE MY SERIES
-                  </span>
-
-                  <ArrowRight
-                    size={15}
-                    className="shrink-0 text-[#E50914] transition-transform duration-300 ease-out group-hover:translate-x-1.5 lg:h-5 lg:w-5"
-                  />
-                </div>
-              </div>
-            </motion.button>
-          </div>
+          {MODES.map((mode) => (
+            <TicketCard
+              key={mode.key}
+              mode={mode}
+              reduceMotion={reduceMotion}
+              onSelect={() => navigate(mode.path)}
+              onSpotlight={handleSpotlight}
+              onLight={handleLight}
+            />
+          ))}
         </motion.div>
 
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.1, duration: 0.8 }}
-          className="mt-8 cursor-default text-[10px] tracking-[0.2em] text-zinc-600 sm:mt-10 lg:mt-12 lg:text-[11px]"
-        >
-          STOP SCROLLING. START WATCHING.
-        </motion.p>
-      </section>
+        {/* Rolling mood film strip */}
+        <motion.div {...enter(14, 0.8, 0.8)} className="mt-10 w-full lg:mt-14">
+          <MoodReel reduceMotion={reduceMotion} />
+        </motion.div>
 
-      {/* How It Works */}
-      <section className="relative z-10 border-t border-white/[0.06] px-4 py-12 sm:px-8 sm:py-16 lg:px-12 lg:py-24">
-        <div className="mx-auto max-w-5xl lg:max-w-6xl">
-          <motion.div
-            {...reveal(0, 16)}
-            className="mb-8 text-center sm:mb-12 lg:mb-16"
+        {/* Four steps on one timeline: always side by side */}
+        <div className="relative mt-10 w-full max-w-xl sm:mt-12 lg:mt-16 lg:max-w-4xl">
+          {/* Track runs from the first node's centre to the last's */}
+          <div
+            aria-hidden="true"
+            className="absolute left-[12.5%] right-[12.5%] top-5 h-px overflow-hidden bg-[#E50914]/25 sm:top-6 lg:top-7"
           >
-            <p className="mb-3 text-[10px] font-semibold tracking-[0.26em] text-[#E50914] sm:tracking-[0.3em] lg:text-xs">
-              SIMPLE AS ONE SPIN
-            </p>
+            {!reduceMotion && (
+              <motion.span
+                initial={{ x: "-100%" }}
+                animate={{ x: "400%" }}
+                transition={{
+                  duration: 3.2,
+                  repeat: Infinity,
+                  repeatDelay: 0.8,
+                  ease: "easeInOut",
+                }}
+                className="block h-full w-1/4 bg-gradient-to-r from-transparent via-[#E50914] to-transparent"
+              />
+            )}
+          </div>
 
-            <h2 className="text-balance text-xl font-bold tracking-tight min-[390px]:text-2xl sm:text-3xl md:text-4xl lg:text-5xl">
-              HOW REELRUSH
-              <span className="text-zinc-500"> WORKS.</span>
-            </h2>
-
-            {/* Divider draws in as the section enters */}
-            <motion.div
-              aria-hidden="true"
-              initial={reduceMotion ? { opacity: 0 } : { scaleX: 0, opacity: 0 }}
-              whileInView={reduceMotion ? { opacity: 1 } : { scaleX: 1, opacity: 1 }}
-              viewport={{ once: true, margin: "-40px" }}
-              transition={{ duration: 0.9, delay: 0.25, ease: EASE }}
-              className="mx-auto mt-4 h-px w-12 bg-gradient-to-r from-transparent via-[#E50914] to-transparent"
-            />
-
-            <p className="mx-auto mt-4 max-w-md text-pretty text-xs leading-6 text-zinc-400 sm:text-[13px] sm:leading-7 lg:max-w-xl lg:text-sm">
-              We've made choosing your next movie or series ridiculously
-              simple. Four steps. One decision. Your next watch.
-            </p>
-          </motion.div>
-
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
-            {steps.map((step, index) => {
+          <ol className="relative grid grid-cols-4">
+            {STEPS.map((step, index) => {
               const Icon = step.icon;
-
               return (
-                <motion.div
-                  key={step.number}
-                  {...reveal(index * 0.1, 20)}
-                  whileHover={reduceMotion ? undefined : { y: -3 }}
-                  onMouseMove={handleSpotlight}
-                  className="group relative cursor-default overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-[border-color,background-color,box-shadow] duration-300 hover:border-[#E50914]/40 hover:bg-white/[0.035] hover:shadow-[0_14px_40px_rgba(229,9,20,0.12)] sm:rounded-2xl sm:p-5 lg:p-6"
+                <motion.li
+                  key={step.title}
+                  {...reveal(index * 0.09)}
+                  className="group flex cursor-default flex-col items-center px-1"
                 >
-                  <div
-                    className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100 [@media(hover:none)]:hidden"
-                    style={{
-                      background:
-                        "radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(229,9,20,0.12), transparent 70%)",
-                    }}
-                  />
-                  <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#E50914]/60 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-
-                  <div className="relative">
-                    <div className="mb-3 flex items-center justify-between sm:mb-5 lg:mb-6">
-                      <span className="text-xl font-bold text-white/[0.14] transition-colors duration-300 group-hover:text-[#E50914]/70 sm:text-2xl lg:text-3xl">
-                        {step.number}
-                      </span>
-
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E50914]/25 bg-[#E50914]/[0.08] text-[#E50914] transition-[box-shadow,transform] duration-300 group-hover:-rotate-3 group-hover:scale-105 group-hover:shadow-[0_0_20px_rgba(229,9,20,0.3)] sm:h-9 sm:w-9 sm:rounded-xl lg:h-11 lg:w-11">
-                        <Icon size={16} className="lg:h-5 lg:w-5" />
-                      </div>
-                    </div>
-
-                    <h3 className="text-[13px] font-semibold leading-snug sm:text-sm lg:text-base">
-                      {step.title}
-                    </h3>
-
-                    <p className="mt-1.5 text-pretty text-xs leading-[1.15rem] text-zinc-400 sm:mt-2 sm:leading-5 lg:text-sm lg:leading-6">
-                      {step.description}
-                    </p>
-                  </div>
-                </motion.div>
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E50914]/35 bg-black text-[#E50914] shadow-[inset_0_0_14px_rgba(229,9,20,0.14)] transition-[transform,border-color,box-shadow] duration-500 group-hover:-translate-y-0.5 group-hover:border-[#E50914] group-hover:shadow-[inset_0_0_14px_rgba(229,9,20,0.25),0_0_22px_rgba(229,9,20,0.4)] sm:h-12 sm:w-12 lg:h-14 lg:w-14">
+                    <Icon className="h-4 w-4 lg:h-5 lg:w-5" />
+                  </span>
+                  <span className="mt-3 text-[9px] font-semibold tabular-nums tracking-[0.24em] text-white/25 transition-colors duration-300 group-hover:text-[#E50914] lg:text-[11px]">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <h3 className="mt-1 text-balance text-[11px] font-medium leading-tight text-zinc-300 transition-colors duration-300 group-hover:text-white sm:text-sm lg:text-base">
+                    {step.title}
+                  </h3>
+                </motion.li>
               );
             })}
-          </div>
+          </ol>
         </div>
       </section>
 
-      {/* Final Message */}
+      {/* Footer */}
       <motion.footer
-        {...reveal(0, 10)}
-        className="relative z-10 border-t border-white/[0.06] px-4 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-8 text-center sm:pt-10 lg:pt-12"
+        {...reveal(0, 8)}
+        className="relative mt-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-14 text-center sm:pt-16 lg:pt-20"
       >
-        <h2 className="cursor-default text-base font-bold tracking-[0.16em] sm:text-lg lg:text-xl">
+        <div
+          aria-hidden="true"
+          className="mx-auto mb-6 h-px w-full max-w-4xl bg-gradient-to-r from-transparent via-[#E50914]/30 to-transparent"
+        />
+        <p className="cursor-default text-xs font-bold tracking-[0.34em] sm:text-sm lg:text-base">
           REEL<span className="text-[#E50914]">RUSH</span>
-        </h2>
-
-        <p className="mt-2 text-[10px] tracking-widest text-zinc-500 sm:text-[11px] lg:text-xs">
-          STOP SCROLLING. START WATCHING.
         </p>
-
-        <p className="mt-5 text-[10px] text-zinc-600 sm:mt-6">
-          © {new Date().getFullYear()} REELRUSH. ALL RIGHTS RESERVED.
+        <p className="mt-3 text-[10px] tracking-[0.12em] text-zinc-600 sm:text-[11px]">
+          © {new Date().getFullYear()} REELRUSH
         </p>
       </motion.footer>
     </main>

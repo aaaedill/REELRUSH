@@ -9,7 +9,6 @@ import {
   LoaderCircle,
   RotateCcw,
   Shuffle,
-  Sparkles,
   Star,
   X,
 } from "lucide-react";
@@ -60,10 +59,56 @@ const MOVIE_INDUSTRIES = [
 // Shared chip styling. Hover styles only apply on devices that really hover,
 // so touch screens never get a "stuck" hover state after a tap.
 const chipBase =
-  "inline-flex max-w-full cursor-pointer touch-manipulation select-none items-center justify-center gap-1.5 rounded-full border text-center font-medium leading-tight transition-[border-color,background-color,color,box-shadow] duration-200 [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex max-w-full cursor-pointer touch-manipulation select-none items-center justify-center gap-1.5 rounded-full border text-center font-medium leading-tight transition-[border-color,background-color,color,box-shadow] duration-300 [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed disabled:opacity-60";
 
 const chipIdle =
   "border-white/10 bg-white/[0.035] text-white/60 [@media(hover:hover)]:hover:border-[#00A8E0]/50 [@media(hover:hover)]:hover:bg-[#00A8E0]/10 [@media(hover:hover)]:hover:text-white";
+
+// Cursor spotlight: writes CSS variables directly on the element,
+// so it never triggers a React re-render.
+const handleSpotlight = (e) => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+  e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
+};
+
+// Film sprocket holes, drawn with repeating gradients.
+const SPROCKETS_X = {
+  backgroundImage:
+    "repeating-linear-gradient(90deg, rgba(255,255,255,0.18) 0 6px, transparent 6px 14px)",
+};
+
+const SPROCKETS_Y = {
+  backgroundImage:
+    "repeating-linear-gradient(180deg, rgba(255,255,255,0.2) 0 6px, transparent 6px 14px)",
+};
+
+// Small spaced-out label with fading rules on both sides.
+function Eyebrow({ children }) {
+  return (
+    <p className="flex items-center justify-center gap-3 text-[9px] font-semibold uppercase tracking-[0.34em] text-[#00A8E0] sm:text-[10px] lg:text-xs">
+      <span
+        aria-hidden="true"
+        className="h-px w-8 bg-gradient-to-r from-transparent to-[#00A8E0]/70 sm:w-12"
+      />
+      {children}
+      <span
+        aria-hidden="true"
+        className="h-px w-8 bg-gradient-to-l from-transparent to-[#00A8E0]/70 sm:w-12"
+      />
+    </p>
+  );
+}
+
+// Round "punched" notch that gives a card its ticket shape.
+function Notch({ className }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute z-10 h-4 w-4 rounded-full border border-[#00A8E0]/30 bg-black ${className}`}
+    />
+  );
+}
 
 function Movies() {
   const navigate = useNavigate();
@@ -533,67 +578,67 @@ function Movies() {
   return (
     <MotionConfig reducedMotion="user">
       <main
-        className="relative min-h-screen overflow-x-clip bg-black text-white antialiased selection:bg-[#00A8E0]/40 selection:text-white"
+        className="relative isolate flex min-h-screen flex-col overflow-x-clip bg-black text-white antialiased selection:bg-[#00A8E0]/40 selection:text-white"
         style={{
           "--accent": MOVIE_ACCENT,
           "--accent-rgb": MOVIE_ACCENT_RGB,
         }}
       >
-        {/* Ambient accent glow (decorative) */}
+        {/* Ambient projector light */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[60svh] bg-[radial-gradient(ellipse_60%_60%_at_50%_0%,rgba(0,168,224,0.10),transparent_70%)]"
+          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[640px] bg-[radial-gradient(60%_55%_at_50%_0%,rgba(0,168,224,0.14),transparent_100%)]"
         />
 
         {/* Header */}
-        <header className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-white/[0.07] px-4 py-3.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-8 sm:py-4 lg:px-12 lg:py-6">
+        <header className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-8 sm:py-5 lg:px-12 lg:py-6">
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="group flex w-fit cursor-pointer items-center gap-1.5 rounded-md text-[11px] font-medium text-white/60 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70 sm:gap-2 sm:text-xs lg:text-sm"
+            aria-label="Back to home"
+            className="group flex min-h-10 w-fit cursor-pointer items-center gap-1.5 rounded-md text-xs font-medium text-white/60 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70 sm:gap-2 sm:text-sm"
           >
             <ArrowLeft
               size={18}
-              className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-0.5 lg:h-[18px] lg:w-[18px]"
+              className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-1 lg:h-[18px] lg:w-[18px]"
             />
-            <span className="hidden min-[400px]:inline">Back to home</span>
-            <span className="min-[400px]:hidden">Back</span>
+            <span>Back</span>
           </button>
 
           <button
             type="button"
             onClick={() => navigate("/")}
             aria-label="REELRUSH home"
-            className="flex cursor-pointer items-center gap-1.5 rounded-md text-sm font-black tracking-[0.14em] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70 sm:gap-2 sm:text-lg sm:tracking-[0.18em] lg:text-2xl"
+            className="group flex cursor-pointer items-center gap-1.5 rounded-md text-sm font-black tracking-[0.14em] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70 sm:gap-2 sm:text-lg sm:tracking-[0.18em] lg:text-2xl"
           >
             <Clapperboard
               size={25}
-              className="h-[18px] w-[18px] sm:h-5 sm:w-5 lg:h-[25px] lg:w-[25px]"
+              className="h-[18px] w-[18px] transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110 sm:h-5 sm:w-5 lg:h-[25px] lg:w-[25px]"
               style={{ color: MOVIE_ACCENT }}
             />
             REELRUSH
           </button>
 
-          <div
-            className="hidden items-center gap-2 justify-self-end rounded-full border px-3 py-1.5 sm:flex lg:px-4 lg:py-2"
-            style={{
-              borderColor: `rgba(${MOVIE_ACCENT_RGB},0.2)`,
-              backgroundColor: `rgba(${MOVIE_ACCENT_RGB},0.1)`,
-            }}
-          >
-            <Film size={15} style={{ color: MOVIE_ACCENT }} />
+          <div className="flex min-w-0 items-center gap-1.5 justify-self-end rounded-full border border-[#00A8E0]/25 bg-[#00A8E0]/[0.06] px-2.5 py-1 backdrop-blur sm:gap-2 sm:px-3 sm:py-1.5 lg:px-4 lg:py-2">
+            <span className="relative flex h-1.5 w-1.5 shrink-0">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-[#00A8E0] opacity-60 motion-safe:animate-ping" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#00A8E0] shadow-[0_0_8px_rgba(0,168,224,0.8)]" />
+            </span>
 
-            <span
-              className="text-[10px] font-semibold tracking-wider lg:text-xs"
-              style={{ color: MOVIE_ACCENT }}
-            >
-              MOVIE MODE
+            <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#00A8E0] sm:text-[11px] sm:tracking-[0.2em] lg:text-xs">
+              Movies
             </span>
           </div>
+
+          {/* Hairline under the header */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-4 bottom-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"
+          />
         </header>
 
         {/* Main content */}
-        <section className="relative z-10 mx-auto max-w-6xl px-4 pb-10 pt-6 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-8 sm:pt-8 lg:px-12 lg:pt-12">
+        <section className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-14 pt-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-8 sm:pb-16 sm:pt-12 lg:px-12 lg:pt-16">
           {/* --------------------------------------------------
               INDUSTRY SELECTION
           -------------------------------------------------- */}
@@ -605,65 +650,109 @@ function Movies() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.3 }}
-                className="mx-auto mb-8 max-w-4xl sm:mb-10 lg:mb-14"
+                transition={{ duration: 0.35, ease: EASE }}
+                className="mx-auto max-w-4xl"
               >
-                <div className="mb-5 text-center sm:mb-6 lg:mb-8">
-                  <p
-                    className="text-[10px] font-bold tracking-[0.2em] sm:text-[11px] lg:text-xs"
-                    style={{ color: MOVIE_ACCENT }}
+                <Eyebrow>Choose your screen</Eyebrow>
+
+                <h1 className="mt-4 text-balance text-center text-[2rem] font-extrabold leading-[1.06] tracking-[-0.04em] sm:text-5xl lg:text-7xl">
+                  <span className="text-zinc-400">What kind of </span>
+                  <span
+                    className="text-white"
+                    style={{ textShadow: "0 0 40px rgba(0,168,224,0.45)" }}
                   >
-                    CHOOSE YOUR CINEMA
-                  </p>
+                    movies?
+                  </span>
+                </h1>
 
-                  <h1 className="mt-2 text-balance text-xl font-black min-[390px]:text-2xl sm:mt-3 sm:text-3xl lg:text-5xl">
-                    What kind of movies?
-                  </h1>
+                {/* Lens-flare underline */}
+                <motion.span
+                  aria-hidden="true"
+                  initial={{ opacity: 0, scaleX: 0 }}
+                  animate={{ opacity: 1, scaleX: 1 }}
+                  transition={{ duration: 1.1, delay: 0.35, ease: EASE }}
+                  className="mx-auto mt-4 block h-px w-40 bg-gradient-to-r from-transparent via-[#00A8E0] to-transparent shadow-[0_0_14px_rgba(0,168,224,0.7)] sm:w-64 lg:mt-6 lg:w-96"
+                />
 
-                  <p className="mx-auto mt-2 max-w-lg text-pretty text-xs leading-5 text-white/40 sm:mt-3 sm:text-sm sm:leading-6 lg:text-base">
-                    Pick your cinema industry and discover your next movie.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:gap-4">
+                <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-4 lg:mt-14 lg:grid-cols-4 lg:gap-5">
                   {MOVIE_INDUSTRIES.map((industry, index) => (
                     <motion.button
                       key={industry.id}
                       type="button"
-                      initial={{ opacity: 0, y: 14 }}
+                      aria-label={`${industry.name}, ${industry.language}`}
+                      initial={{ opacity: 0, y: 16 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{
-                        duration: 0.5,
-                        delay: 0.08 + index * 0.07,
+                        duration: 0.55,
+                        delay: 0.1 + index * 0.08,
                         ease: EASE,
                       }}
-                      whileHover={{ y: -4 }}
+                      whileHover={{ y: -6 }}
                       whileTap={{ scale: 0.98 }}
                       onClick={() => handleIndustrySelect(industry.id)}
+                      onMouseMove={handleSpotlight}
                       disabled={busy}
-                      className="group relative cursor-pointer touch-manipulation overflow-hidden rounded-xl border border-white/[0.09] bg-white/[0.025] p-3.5 text-left transition-[border-color,background-color,box-shadow] duration-300 [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70 disabled:cursor-not-allowed disabled:opacity-60 [@media(hover:hover)]:hover:border-[#00A8E0]/50 [@media(hover:hover)]:hover:bg-[#00A8E0]/[0.04] [@media(hover:hover)]:hover:shadow-[0_14px_44px_rgba(0,168,224,0.14)] sm:rounded-2xl sm:p-5 lg:p-6"
+                      className="group relative flex min-h-[160px] cursor-pointer touch-manipulation select-none flex-col overflow-hidden rounded-2xl border border-[#00A8E0]/30 bg-gradient-to-b from-[#00A8E0]/[0.15] to-[#00A8E0]/[0.02] text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] transition-[border-color,box-shadow] duration-500 [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed disabled:opacity-60 [@media(hover:hover)]:hover:border-[#00A8E0]/80 [@media(hover:hover)]:hover:shadow-[0_20px_60px_rgba(0,168,224,0.26)] sm:min-h-[190px] lg:min-h-[260px] lg:rounded-3xl"
                     >
-                      <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-[#00A8E0] opacity-0 blur-[60px] transition-opacity duration-300 group-hover:opacity-30" />
+                      {/* Cursor spotlight */}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 [@media(hover:hover)]:group-hover:opacity-100"
+                        style={{
+                          background:
+                            "radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(0,168,224,0.22), transparent 70%)",
+                        }}
+                      />
 
-                      <div className="relative z-10 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-                        <div className="min-w-0">
-                          <p className="break-words text-sm font-black tracking-[0.08em] text-[#00A8E0] sm:text-lg sm:tracking-[0.12em] lg:text-2xl">
-                            {industry.name}
-                          </p>
+                      {/* One-time light sweep on load */}
+                      <motion.span
+                        aria-hidden="true"
+                        initial={{ x: "-160%" }}
+                        animate={{ x: "360%" }}
+                        transition={{
+                          duration: 1.3,
+                          delay: 0.8 + index * 0.12,
+                          ease: EASE,
+                        }}
+                        className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/[0.09] to-transparent"
+                      />
 
-                          <p className="mt-1.5 text-xs font-semibold text-white/80 sm:mt-2 sm:text-sm">
-                            {industry.language}
-                          </p>
+                      {/* Top accent line */}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#00A8E0] to-transparent opacity-70 transition-opacity duration-500 group-hover:opacity-100"
+                      />
 
-                          <p className="mt-1.5 text-pretty text-[11px] leading-4 text-white/40 sm:mt-2 sm:text-xs sm:leading-5">
-                            {industry.description}
-                          </p>
-                        </div>
+                      {/* Ticket body */}
+                      <span className="relative flex flex-1 items-start justify-between gap-2 p-4 lg:p-5">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#00A8E0]/45 bg-[#00A8E0]/10 text-[#00A8E0] transition-[transform,box-shadow] duration-500 group-hover:-rotate-6 group-hover:scale-105 group-hover:shadow-[0_0_24px_rgba(0,168,224,0.35)] sm:h-12 sm:w-12 lg:h-14 lg:w-14">
+                          <Film className="h-[18px] w-[18px] sm:h-5 sm:w-5 lg:h-6 lg:w-6" />
+                        </span>
 
-                        <div className="order-first flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#00A8E0]/20 bg-[#00A8E0]/[0.07] transition-[border-color,background-color,transform] duration-300 group-hover:rotate-6 group-hover:border-[#00A8E0]/50 group-hover:bg-[#00A8E0]/15 sm:order-none sm:h-10 sm:w-10">
-                          <Film size={17} className="text-[#00A8E0]" />
-                        </div>
-                      </div>
+                        <span
+                          aria-hidden="true"
+                          className="text-2xl font-extrabold tabular-nums leading-none tracking-tight text-white/[0.12] transition-colors duration-500 group-hover:text-[#00A8E0]/60 sm:text-3xl lg:text-4xl"
+                        >
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+                      </span>
+
+                      {/* Perforation with side notches */}
+                      <span aria-hidden="true" className="relative block h-4">
+                        <Notch className="-left-2 top-0" />
+                        <Notch className="-right-2 top-0" />
+                        <span className="absolute inset-x-4 top-1/2 border-t border-dashed border-[#00A8E0]/35" />
+                      </span>
+
+                      {/* Ticket stub */}
+                      <span className="relative block min-w-0 px-4 pb-4 pt-2 lg:px-5 lg:pb-5 lg:pt-3">
+                        <span className="block break-words text-sm font-black tracking-[0.05em] text-white min-[390px]:text-base sm:text-xl">
+                          {industry.name}
+                        </span>
+                        <span className="mt-1 block whitespace-nowrap text-[10px] min-[360px]:text-[11px] font-medium text-[#00A8E0] sm:text-xs lg:text-sm">
+                          {industry.language}
+                        </span>
+                      </span>
                     </motion.button>
                   ))}
                 </div>
@@ -683,59 +772,55 @@ function Movies() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 transition={{ duration: 0.3, ease: EASE }}
-                className="mx-auto mb-5 max-w-4xl sm:mb-7 lg:mb-9"
+                className="mx-auto mb-8 max-w-4xl sm:mb-10"
               >
-                <div
-                  className="flex items-center justify-between gap-3 rounded-xl border py-2 pl-2.5 pr-2 sm:rounded-2xl sm:py-2.5 sm:pl-3 sm:pr-2.5"
-                  style={{
-                    borderColor: `rgba(${MOVIE_ACCENT_RGB},0.22)`,
-                    backgroundColor: `rgba(${MOVIE_ACCENT_RGB},0.06)`,
-                  }}
-                >
-                  <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-                    <div
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9"
-                      style={{
-                        backgroundColor: `rgba(${MOVIE_ACCENT_RGB},0.16)`,
-                      }}
-                    >
-                      <Film
-                        size={16}
-                        className="h-4 w-4 sm:h-[18px] sm:w-[18px]"
-                        style={{ color: MOVIE_ACCENT }}
-                      />
+                <div className="relative flex items-stretch overflow-hidden rounded-2xl border border-[#00A8E0]/30 bg-gradient-to-r from-[#00A8E0]/[0.13] to-[#00A8E0]/[0.02] shadow-[inset_0_1px_0_rgba(255,255,255,0.07)]">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#00A8E0] to-transparent opacity-70"
+                  />
+
+                  <div className="flex min-w-0 flex-1 items-center gap-3 p-3 sm:gap-4 sm:p-4">
+                    <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#00A8E0]/45 bg-[#00A8E0]/10 min-[360px]:flex sm:h-12 sm:w-12">
+                      <Film size={18} style={{ color: MOVIE_ACCENT }} />
                     </div>
 
                     <div className="min-w-0 leading-tight">
-                      <h2
-                        className="truncate text-[13px] font-black tracking-[0.1em] sm:text-base"
-                        style={{ color: MOVIE_ACCENT }}
-                      >
+                      <h2 className="truncate text-sm font-black tracking-[0.08em] text-white sm:text-lg">
                         {activeIndustry.name}
                       </h2>
 
-                      <p className="mt-0.5 truncate text-[11px] text-white/45 sm:text-xs">
+                      <p
+                        className="mt-1 text-[11px] sm:text-xs"
+                        style={{ color: MOVIE_ACCENT }}
+                      >
                         {activeIndustry.language}
                       </p>
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleChangeIndustry}
-                    disabled={busy}
-                    aria-label="Change industry"
-                    className="group flex min-h-9 shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border border-[#00A8E0]/30 bg-[#00A8E0]/10 px-3 text-[10px] font-bold tracking-wider text-white/75 transition-[background-color,color,border-color] duration-200 [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70 disabled:cursor-not-allowed disabled:opacity-40 [@media(hover:hover)]:hover:border-[#00A8E0]/60 [@media(hover:hover)]:hover:bg-[#00A8E0]/20 [@media(hover:hover)]:hover:text-white sm:min-h-10 sm:gap-2 sm:px-4 sm:text-[11px]"
-                  >
-                    <RotateCcw
-                      size={13}
-                      className="transition-transform duration-500 group-hover:-rotate-180"
-                    />
-                    <span className="min-[400px]:hidden">CHANGE</span>
-                    <span className="hidden min-[400px]:inline">
-                      CHANGE INDUSTRY
-                    </span>
-                  </button>
+                  {/* Ticket tear line */}
+                  <div aria-hidden="true" className="relative w-4 shrink-0">
+                    <Notch className="-top-2 left-0" />
+                    <Notch className="-bottom-2 left-0" />
+                    <span className="absolute inset-y-3 left-1/2 border-l border-dashed border-[#00A8E0]/35" />
+                  </div>
+
+                  <div className="flex shrink-0 items-center py-3 pl-1 pr-3 sm:pl-3 sm:pr-4">
+                    <button
+                      type="button"
+                      onClick={handleChangeIndustry}
+                      disabled={busy}
+                      aria-label="Change industry"
+                      className="group flex min-h-10 cursor-pointer touch-manipulation items-center gap-2 rounded-full border border-[#00A8E0]/35 bg-[#00A8E0]/10 px-4 text-xs font-semibold text-white/80 transition-[background-color,color,border-color] duration-300 [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70 disabled:cursor-not-allowed disabled:opacity-40 [@media(hover:hover)]:hover:border-[#00A8E0]/70 [@media(hover:hover)]:hover:bg-[#00A8E0]/20 [@media(hover:hover)]:hover:text-white"
+                    >
+                      <RotateCcw
+                        size={14}
+                        className="transition-transform duration-500 group-hover:-rotate-180"
+                      />
+                      Change
+                    </button>
+                  </div>
                 </div>
               </motion.div>
             )}
@@ -752,39 +837,26 @@ function Movies() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -15 }}
-                transition={{ duration: 0.35 }}
+                transition={{ duration: 0.4, ease: EASE }}
               >
                 <div
                   ref={genreSectionRef}
                   className="mx-auto max-w-4xl scroll-mt-20"
                 >
-                  <div className="mb-4 flex items-end justify-between gap-3 sm:mb-6 lg:mb-7">
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-bold tracking-[0.2em] text-[#00A8E0] sm:text-[11px] lg:text-xs">
-                        STEP 01 · {activeIndustry.name}
-                      </p>
-
-                      <h2 className="mt-1.5 text-lg font-bold sm:mt-2 sm:text-2xl lg:text-3xl">
-                        Pick your genres
-                      </h2>
-
-                      <p className="mt-1.5 text-pretty text-xs leading-5 text-white/40 sm:mt-2 sm:text-sm">
-                        Choose one or more genres available in{" "}
-                        {activeIndustry.language}.
-                      </p>
-                    </div>
+                  <div className="mb-5 flex items-center justify-between gap-3 sm:mb-6">
+                    <h2 className="min-w-0 text-2xl font-extrabold tracking-[-0.03em] sm:text-4xl lg:text-5xl">
+                      <span className="text-zinc-400">Pick your </span>
+                      <span className="text-white">genres</span>
+                    </h2>
 
                     <button
                       type="button"
                       onClick={clearGenres}
                       disabled={selectedGenres.length === 0 || busy}
-                      className="flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2 text-[11px] font-semibold text-white/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70 disabled:cursor-not-allowed disabled:opacity-30 [@media(hover:hover)]:hover:text-white sm:gap-2 sm:text-xs"
+                      className="flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-white/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70 disabled:cursor-not-allowed disabled:opacity-30 [@media(hover:hover)]:hover:text-white sm:text-sm"
                     >
                       <RotateCcw size={14} />
                       Clear
-                      <span className="hidden min-[400px]:inline">
-                        selection
-                      </span>
                     </button>
                   </div>
 
@@ -800,18 +872,17 @@ function Movies() {
                           <span
                             key={index}
                             style={{ width }}
-                            className="h-10 animate-pulse rounded-full border border-white/[0.06] bg-white/[0.04] sm:h-11"
+                            className="h-10 animate-pulse rounded-full border border-[#00A8E0]/10 bg-[#00A8E0]/[0.05] sm:h-11"
                           />
                         )
                       )}
                     </div>
                   ) : genres.length === 0 ? (
-                    <div className="flex min-h-28 flex-col items-center justify-center gap-3 text-center sm:min-h-40">
+                    <div className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/10 text-center sm:min-h-40">
                       <Film size={26} className="text-white/25" />
 
-                      <p className="text-xs text-white/50 sm:text-sm">
-                        No genres are currently available for{" "}
-                        {activeIndustry.name}.
+                      <p className="text-sm text-white/50">
+                        No genres available.
                       </p>
 
                       <button
@@ -820,7 +891,7 @@ function Movies() {
                           setSelectedIndustry(null);
                           setError("");
                         }}
-                        className="min-h-9 cursor-pointer rounded-full px-3 text-xs font-semibold text-[#00A8E0] transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70"
+                        className="min-h-10 cursor-pointer rounded-full px-4 text-sm font-semibold text-[#00A8E0] transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70"
                       >
                         Choose another industry
                       </button>
@@ -842,16 +913,16 @@ function Movies() {
                             initial={{ opacity: 0, y: 8 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{
-                              duration: 0.35,
+                              duration: 0.4,
                               delay: Math.min(index * 0.025, 0.5),
                               ease: EASE,
                             }}
-                            whileTap={{ scale: 0.96 }}
+                            whileTap={{ scale: 0.95 }}
                             onClick={() => toggleGenre(genre.id)}
                             disabled={busy}
-                            className={`${chipBase} min-h-10 px-3.5 py-2 text-xs sm:min-h-11 sm:px-4 sm:text-sm lg:px-5 ${
+                            className={`${chipBase} min-h-10 px-4 py-2 text-xs sm:min-h-11 sm:px-5 sm:text-sm ${
                               active
-                                ? "border-[#00A8E0] bg-[#00A8E0] text-white shadow-[0_0_25px_rgba(0,168,224,0.25)]"
+                                ? "border-[#00A8E0] bg-[#00A8E0] text-white shadow-[0_0_28px_rgba(0,168,224,0.35)]"
                                 : chipIdle
                             }`}
                           >
@@ -862,7 +933,7 @@ function Movies() {
                                   initial={{ width: 0, opacity: 0 }}
                                   animate={{ width: 14, opacity: 1 }}
                                   exit={{ width: 0, opacity: 0 }}
-                                  transition={{ duration: 0.18 }}
+                                  transition={{ duration: 0.2 }}
                                   className="flex shrink-0 items-center overflow-hidden"
                                 >
                                   <Check size={14} strokeWidth={3} />
@@ -879,32 +950,20 @@ function Movies() {
                     </div>
                   )}
 
-                  {/* Selected genre information */}
-                  <div className="mt-4 flex min-h-5 items-center justify-between gap-3 sm:mt-5 sm:gap-4">
+                  {/* Selected genre count */}
+                  <div className="mt-5 flex items-center gap-3">
                     <p
                       aria-live="polite"
-                      className="text-[11px] text-white/35 sm:text-xs"
+                      className="min-h-5 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#00A8E0] sm:text-xs"
                     >
-                      {selectedGenres.length === 0
-                        ? "No genres selected yet"
-                        : `${selectedGenres.length} genre${
-                            selectedGenres.length > 1 ? "s" : ""
-                          } selected`}
+                      {selectedGenres.length > 0
+                        ? `${selectedGenres.length} selected`
+                        : ""}
                     </p>
-
-                    <AnimatePresence>
-                      {selectedGenres.length > 0 && (
-                        <motion.span
-                          initial={{ opacity: 0, x: 6 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          exit={{ opacity: 0, x: 6 }}
-                          transition={{ duration: 0.25 }}
-                          className="text-[11px] font-medium text-[#00A8E0] sm:text-xs"
-                        >
-                          Ready to discover
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
+                    <span
+                      aria-hidden="true"
+                      className="h-px flex-1 bg-gradient-to-r from-[#00A8E0]/30 to-transparent"
+                    />
                   </div>
 
                   {/* --------------------------------------------------
@@ -918,29 +977,22 @@ function Movies() {
                         animate={{
                           opacity: 1,
                           height: "auto",
-                          marginTop: 28,
+                          marginTop: 20,
                         }}
                         exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                        transition={{ duration: 0.3 }}
+                        transition={{ duration: 0.35, ease: EASE }}
                         className="overflow-hidden"
                       >
-                        <div className="rounded-xl border border-white/[0.07] bg-white/[0.015] p-3.5 sm:rounded-2xl sm:p-5 lg:p-6">
-                          <div className="mb-4 sm:mb-5">
-                            <p className="text-[10px] font-bold tracking-[0.2em] text-[#00A8E0] sm:text-[11px] lg:text-xs">
-                              REFINE YOUR CHOICE
-                            </p>
+                        <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.04] to-transparent p-4 sm:p-6">
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#00A8E0]/70 to-transparent"
+                          />
+                          <h3 className="text-base font-bold sm:text-xl">
+                            Subgenres
+                          </h3>
 
-                            <h3 className="mt-1.5 text-base font-bold sm:mt-2 sm:text-xl">
-                              Explore subgenres
-                            </h3>
-
-                            <p className="mt-1.5 text-pretty text-xs leading-5 text-white/40 sm:mt-2 sm:text-sm">
-                              Narrow down your movie selection with specific
-                              themes and styles. Subgenres are optional.
-                            </p>
-                          </div>
-
-                          <div className="space-y-5 sm:space-y-6">
+                          <div className="mt-4 space-y-5 sm:mt-5 sm:space-y-6">
                             {selectedGenres.map((genreId) => {
                               const parentGenre = genres.find(
                                 (genre) => genre.id === genreId
@@ -964,14 +1016,14 @@ function Movies() {
 
                               return (
                                 <div key={genreId}>
-                                  <div className="mb-2.5 flex items-center gap-2.5 sm:mb-3 sm:gap-3">
-                                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#00A8E0]" />
+                                  <div className="mb-2.5 flex items-center gap-2.5 sm:mb-3">
+                                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#00A8E0] shadow-[0_0_8px_rgba(0,168,224,0.8)]" />
 
-                                    <h4 className="min-w-0 truncate text-xs font-bold text-white/80 sm:text-sm">
+                                    <h4 className="min-w-0 truncate text-xs font-bold text-white/85 sm:text-sm">
                                       {parentGenre.name}
                                     </h4>
 
-                                    <span className="shrink-0 text-[10px] text-white/30">
+                                    <span className="shrink-0 text-[10px] text-white/30 sm:text-[11px]">
                                       {pickedCount > 0
                                         ? `${pickedCount} selected`
                                         : "Optional"}
@@ -996,7 +1048,7 @@ function Movies() {
                                           disabled={busy}
                                           className={`${chipBase} min-h-9 px-3 py-1.5 text-[11px] sm:min-h-10 sm:px-4 sm:text-xs ${
                                             active
-                                              ? "border-[#00A8E0] bg-[#00A8E0]/20 text-white shadow-[0_0_18px_rgba(0,168,224,0.16)]"
+                                              ? "border-[#00A8E0] bg-[#00A8E0]/20 text-white shadow-[0_0_18px_rgba(0,168,224,0.2)]"
                                               : "border-white/[0.09] bg-white/[0.025] text-white/50 [@media(hover:hover)]:hover:border-[#00A8E0]/45 [@media(hover:hover)]:hover:text-white"
                                           }`}
                                         >
@@ -1013,11 +1065,9 @@ function Movies() {
                           </div>
 
                           {selectedSubgenres.length > 0 && (
-                            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-3.5 sm:mt-5">
-                              <p className="text-xs text-white/40">
-                                {selectedSubgenres.length} subgenre
-                                {selectedSubgenres.length > 1 ? "s" : ""}{" "}
-                                selected
+                            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-4">
+                              <p className="text-xs text-[#00A8E0]">
+                                {selectedSubgenres.length} selected
                               </p>
 
                               <button
@@ -1030,9 +1080,9 @@ function Movies() {
                                   setError("");
                                 }}
                                 disabled={busy}
-                                className="min-h-9 cursor-pointer rounded-full px-2 text-[11px] font-semibold text-white/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70 disabled:cursor-not-allowed disabled:opacity-30 [@media(hover:hover)]:hover:text-white sm:text-xs"
+                                className="min-h-9 cursor-pointer rounded-full px-3 text-xs font-semibold text-white/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70 disabled:cursor-not-allowed disabled:opacity-30 [@media(hover:hover)]:hover:text-white"
                               >
-                                Clear subgenres
+                                Clear
                               </button>
                             </div>
                           )}
@@ -1046,16 +1096,16 @@ function Movies() {
                     SPIN BUTTON
                 -------------------------------------------------- */}
 
-                <div className="mx-auto mt-8 max-w-3xl text-center sm:mt-10 lg:mt-14">
-                  <div className="mb-4 sm:mb-5">
-                    <p className="text-[10px] font-bold tracking-[0.2em] text-[#00A8E0] sm:text-[11px] lg:text-xs">
-                      STEP 02
-                    </p>
-
-                    <h2 className="mt-1.5 text-lg font-bold sm:mt-2 sm:text-2xl lg:text-3xl">
-                      Let fate choose.
-                    </h2>
-                  </div>
+                <div className="relative mx-auto mt-10 max-w-3xl text-center sm:mt-12 lg:mt-14">
+                  {/* Light rails leading into the button */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-0 top-1/2 hidden h-px w-[calc(50%-14rem)] bg-gradient-to-r from-transparent to-[#00A8E0]/50 md:block"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-0 top-1/2 hidden h-px w-[calc(50%-14rem)] bg-gradient-to-l from-transparent to-[#00A8E0]/50 md:block"
+                  />
 
                   <motion.button
                     type="button"
@@ -1065,38 +1115,33 @@ function Movies() {
                     disabled={
                       busy || loadingGenres || genres.length === 0
                     }
-                    className="group mx-auto flex w-full max-w-xs cursor-pointer touch-manipulation items-center justify-center gap-2.5 rounded-full bg-[#00A8E0] px-7 py-3.5 text-xs font-black tracking-[0.14em] text-white shadow-[0_0_40px_rgba(0,168,224,0.28)] transition-[background-color,box-shadow] [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed disabled:opacity-60 [@media(hover:hover)]:hover:bg-[#0095C8] [@media(hover:hover)]:hover:shadow-[0_0_55px_rgba(0,168,224,0.4)] sm:w-auto sm:min-w-[240px] sm:max-w-full sm:gap-3 sm:px-10 sm:py-4 sm:text-sm sm:tracking-[0.16em] lg:py-5"
+                    className="group relative mx-auto flex w-full max-w-xs cursor-pointer touch-manipulation items-center justify-center gap-3 overflow-hidden rounded-full bg-[#00A8E0] px-8 py-4 text-sm font-bold uppercase tracking-[0.18em] text-white shadow-[0_0_44px_rgba(0,168,224,0.32),inset_0_1px_0_rgba(255,255,255,0.35)] ring-1 ring-[#00A8E0]/40 ring-offset-4 ring-offset-black transition-[background-color,box-shadow] duration-500 [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed disabled:opacity-60 [@media(hover:hover)]:hover:bg-[#0095C8] [@media(hover:hover)]:hover:shadow-[0_0_64px_rgba(0,168,224,0.5),inset_0_1px_0_rgba(255,255,255,0.35)] sm:max-w-sm sm:py-[18px] sm:text-base lg:py-5"
                   >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/4 -skew-x-12 bg-white/25 opacity-0 transition-[transform,opacity] duration-700 ease-out [@media(hover:hover)]:group-hover:translate-x-[520%] [@media(hover:hover)]:group-hover:opacity-100"
+                    />
+
                     {loadingMovies || preparing ? (
                       <>
-                        <LoaderCircle
-                          size={19}
-                          className="h-4 w-4 animate-spin sm:h-[19px] sm:w-[19px]"
-                        />
-                        PREPARING MOVIES
+                        <LoaderCircle size={19} className="animate-spin" />
+                        Preparing
                       </>
                     ) : spinning ? (
                       <>
-                        <LoaderCircle
-                          size={19}
-                          className="h-4 w-4 animate-spin sm:h-[19px] sm:w-[19px]"
-                        />
-                        SPINNING...
+                        <LoaderCircle size={19} className="animate-spin" />
+                        Spinning
                       </>
                     ) : (
                       <>
                         <Shuffle
                           size={19}
-                          className="h-4 w-4 transition-transform duration-500 group-hover:rotate-180 sm:h-[19px] sm:w-[19px]"
+                          className="transition-transform duration-500 group-hover:rotate-180"
                         />
-                        SPIN FOR A MOVIE
+                        Spin for a movie
                       </>
                     )}
                   </motion.button>
-
-                  <p className="mt-3 text-[11px] text-white/30 sm:mt-4 sm:text-xs">
-                    One spin. One movie. Zero overthinking.
-                  </p>
                 </div>
               </motion.div>
             )}
@@ -1112,9 +1157,9 @@ function Movies() {
                 ref={shuffleSectionRef}
                 key="movie-output"
                 initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                animate={{ opacity: 1, height: "auto", marginTop: 32 }}
+                animate={{ opacity: 1, height: "auto", marginTop: 40 }}
                 exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                transition={{ duration: 0.4, ease: "easeInOut" }}
+                transition={{ duration: 0.45, ease: "easeInOut" }}
                 className="mx-auto max-w-4xl scroll-mb-8 scroll-mt-5 overflow-hidden"
               >
                 <AnimatePresence mode="wait">
@@ -1123,29 +1168,37 @@ function Movies() {
                     <motion.div
                       key="preparing"
                       role="status"
+                      aria-label="Preparing your movie"
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -15 }}
-                      className="flex min-h-[300px] flex-col items-center justify-center py-8 text-center sm:min-h-[380px] sm:py-12 lg:min-h-[420px]"
+                      className="flex min-h-[280px] flex-col items-center justify-center gap-5 py-8 text-center sm:min-h-[360px]"
                     >
-                      <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-[#00A8E0]/20 bg-[#00A8E0]/10 sm:mb-7 sm:h-20 sm:w-20">
-                        <LoaderCircle
-                          size={34}
-                          className="h-6 w-6 animate-spin text-[#00A8E0] sm:h-[34px] sm:w-[34px]"
+                      {/* Film-leader countdown dial */}
+                      <div
+                        aria-hidden="true"
+                        className="relative flex h-28 w-28 items-center justify-center sm:h-36 sm:w-36"
+                      >
+                        <span className="absolute inset-0 rounded-full border border-[#00A8E0]/35" />
+                        <span className="absolute inset-3 rounded-full border border-[#00A8E0]/20" />
+                        <span className="absolute -inset-x-6 top-1/2 h-px bg-gradient-to-r from-transparent via-[#00A8E0]/45 to-transparent" />
+                        <span className="absolute -inset-y-6 left-1/2 w-px bg-gradient-to-b from-transparent via-[#00A8E0]/45 to-transparent" />
+                        <motion.span
+                          animate={{ rotate: 360 }}
+                          transition={{
+                            duration: 1.1,
+                            repeat: Infinity,
+                            ease: "linear",
+                          }}
+                          className="absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,transparent_55%,rgba(0,168,224,0.45))]"
                         />
+                        <span className="relative flex h-12 w-12 items-center justify-center rounded-full border border-[#00A8E0]/50 bg-black shadow-[0_0_30px_rgba(0,168,224,0.35)] sm:h-14 sm:w-14">
+                          <Film size={22} className="text-[#00A8E0]" />
+                        </span>
                       </div>
 
-                      <p className="text-[10px] font-bold tracking-[0.2em] text-[#00A8E0] sm:text-[11px] lg:text-xs">
-                        GETTING EVERYTHING READY
-                      </p>
-
-                      <h2 className="mt-3 text-balance text-lg font-black sm:mt-4 sm:text-2xl lg:text-3xl">
-                        Preparing your movie experience.
-                      </h2>
-
-                      <p className="mt-2 max-w-xs text-pretty text-xs leading-5 text-white/40 sm:mt-3 sm:max-w-sm sm:text-sm sm:leading-6">
-                        Gathering real movie posters. Your shuffle will
-                        begin in just a moment.
+                      <p className="mt-4 text-xs font-semibold uppercase tracking-[0.3em] text-white/80 sm:text-sm">
+                        Preparing your movie
                       </p>
                     </motion.div>
                   )}
@@ -1157,29 +1210,30 @@ function Movies() {
                       initial={{ opacity: 0, y: 25 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -20 }}
-                      transition={{ duration: 0.35 }}
-                      className="flex flex-col items-center justify-center py-5 text-center sm:py-8 lg:py-10"
+                      transition={{ duration: 0.4, ease: EASE }}
+                      className="flex flex-col items-center justify-center py-4 text-center sm:py-8"
                     >
-                      <div className="mb-5 sm:mb-7 lg:mb-8">
-                        <div className="inline-flex items-center gap-2 rounded-full border border-[#00A8E0]/20 bg-[#00A8E0]/10 px-3 py-1.5 sm:px-4 sm:py-2">
-                          <Sparkles size={14} className="text-[#00A8E0]" />
+                      <h2 className="text-2xl font-extrabold tracking-[-0.03em] sm:text-4xl lg:text-5xl">
+                        The next movie is…
+                      </h2>
 
-                          <span className="text-[10px] font-bold tracking-[0.18em] text-[#00A8E0] sm:text-xs">
-                            FINDING YOUR NEXT WATCH
-                          </span>
-                        </div>
+                      <div className="relative mx-auto mt-6 w-full max-w-[214px] px-[22px] min-[390px]:max-w-[234px] sm:mt-8 sm:max-w-[292px] sm:px-[26px] lg:max-w-[332px]">
+                        <div
+                          aria-hidden="true"
+                          className="absolute -inset-10 bg-[radial-gradient(closest-side,rgba(0,168,224,0.28),transparent)]"
+                        />
 
-                        <h2 className="mt-3 text-lg font-black sm:mt-5 sm:text-2xl lg:text-3xl">
-                          THE NEXT MOVIE IS...
-                        </h2>
-
-                        <p className="mt-1.5 text-xs text-white/40 sm:mt-2 sm:text-sm">
-                          Let REELRUSH make the choice.
-                        </p>
-                      </div>
-
-                      <div className="relative mx-auto w-full max-w-[170px] min-[390px]:max-w-[190px] sm:max-w-[240px] lg:max-w-[280px]">
-                        <div className="absolute inset-0 scale-110 rounded-3xl bg-[#00A8E0]/20 blur-[70px]" />
+                        {/* Film strip sprockets */}
+                        <span
+                          aria-hidden="true"
+                          className="absolute -inset-y-3 left-1.5 w-1.5 [mask-image:linear-gradient(transparent,#000_15%,#000_85%,transparent)] sm:left-2"
+                          style={SPROCKETS_Y}
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="absolute -inset-y-3 right-1.5 w-1.5 [mask-image:linear-gradient(transparent,#000_15%,#000_85%,transparent)] sm:right-2"
+                          style={SPROCKETS_Y}
+                        />
 
                         <AnimatePresence mode="wait">
                           <motion.div
@@ -1188,7 +1242,7 @@ function Movies() {
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 1.04, y: -10 }}
                             transition={{ duration: 0.09 }}
-                            className="relative overflow-hidden rounded-2xl border border-white/15 bg-white/[0.04] shadow-[0_20px_80px_rgba(0,0,0,0.5)]"
+                            className="relative overflow-hidden rounded-2xl border border-[#00A8E0]/30 bg-white/[0.04] shadow-[0_20px_80px_rgba(0,0,0,0.7)]"
                           >
                             {previewMovie.poster_path ? (
                               <img
@@ -1205,26 +1259,13 @@ function Movies() {
                             )}
 
                             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/80 to-transparent px-3 pb-3 pt-14 sm:px-5 sm:pb-5 sm:pt-20">
-                              <p className="text-[10px] font-semibold tracking-[0.15em] text-[#00A8E0] sm:text-xs">
-                                REELRUSH PICK
-                              </p>
-
-                              <h3 className="mt-1 line-clamp-2 text-sm font-black leading-tight text-white sm:mt-2 sm:text-lg">
+                              <h3 className="line-clamp-2 text-sm font-black leading-tight text-white sm:text-lg">
                                 {previewMovie.title}
                               </h3>
                             </div>
                           </motion.div>
                         </AnimatePresence>
                       </div>
-
-                      <motion.div
-                        animate={{ opacity: [0.35, 1, 0.35] }}
-                        transition={{ duration: 1.2, repeat: Infinity }}
-                        className="mt-5 flex items-center justify-center gap-2 text-[10px] font-semibold tracking-[0.15em] text-[#00A8E0] sm:mt-8 sm:text-xs"
-                      >
-                        <LoaderCircle size={15} className="animate-spin" />
-                        CHOOSING YOUR MOVIE
-                      </motion.div>
                     </motion.div>
                   )}
 
@@ -1235,34 +1276,29 @@ function Movies() {
                       initial={{ opacity: 0, y: 35, scale: 0.97 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -20 }}
-                      transition={{ duration: 0.6, ease: EASE }}
+                      transition={{ duration: 0.7, ease: EASE }}
                       className="py-2 sm:py-6"
                     >
-                      <div className="mb-5 text-center sm:mb-8">
-                        <motion.div
-                          initial={{ opacity: 0, scale: 0.8 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={{ delay: 0.2 }}
-                          className="inline-flex items-center gap-2 rounded-full border border-[#00A8E0]/20 bg-[#00A8E0]/10 px-3 py-1.5 text-[10px] font-bold tracking-[0.16em] text-[#00A8E0] sm:px-4 sm:py-2 sm:text-xs"
-                        >
-                          <Sparkles size={14} />
-                          YOUR NEXT WATCH
-                        </motion.div>
+                      <Eyebrow>Now showing</Eyebrow>
 
-                        <h2 className="mt-3 text-xl font-black sm:mt-5 sm:text-3xl lg:text-4xl">
-                          IT'S SHOWTIME.
-                        </h2>
-                      </div>
+                      <h2 className="mb-6 mt-3 text-center text-2xl font-extrabold tracking-[-0.03em] sm:mb-9 sm:text-4xl lg:text-5xl">
+                        It's showtime.
+                      </h2>
 
-                      <div className="grid overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] sm:rounded-3xl md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
+                      <div className="relative grid overflow-hidden rounded-3xl border border-[#00A8E0]/30 bg-gradient-to-br from-[#00A8E0]/[0.1] to-white/[0.01] shadow-[0_30px_90px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.07)] md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-gradient-to-r from-transparent via-[#00A8E0] to-transparent"
+                        />
+
                         {/* Winning poster */}
-                        <div className="relative mx-auto mt-4 aspect-[2/3] w-36 overflow-hidden rounded-xl bg-white/[0.03] min-[390px]:w-40 sm:w-44 md:mx-0 md:mt-0 md:aspect-auto md:min-h-[400px] md:w-auto md:rounded-none">
+                        <div className="group relative mx-auto mt-5 aspect-[2/3] w-40 overflow-hidden rounded-xl bg-white/[0.03] shadow-[0_16px_50px_rgba(0,0,0,0.6)] min-[390px]:w-44 sm:w-48 md:mx-0 md:mt-0 md:aspect-auto md:min-h-[400px] md:w-auto md:rounded-none md:shadow-none">
                           {selectedMovie.poster_path ? (
                             <img
                               src={`${IMAGE_BASE_URL}/w500${selectedMovie.poster_path}`}
                               alt={selectedMovie.title}
                               decoding="async"
-                              className="absolute inset-0 h-full w-full object-cover"
+                              className="absolute inset-0 h-full w-full object-cover transition-transform duration-[900ms] ease-out [@media(hover:hover)]:group-hover:scale-105"
                             />
                           ) : (
                             <div className="flex h-full min-h-0 items-center justify-center md:min-h-[400px]">
@@ -1272,23 +1308,37 @@ function Movies() {
                         </div>
 
                         {/* Movie details */}
-                        <div className="flex min-w-0 flex-col justify-center p-4 sm:p-7 lg:p-10">
-                          <p className="text-[10px] font-bold tracking-[0.2em] text-[#00A8E0] sm:text-[11px] lg:text-xs">
-                            REELRUSH PICK
-                          </p>
+                        <div className="relative mt-5 flex min-w-0 flex-col justify-center p-5 pt-7 sm:p-8 md:mt-0 lg:p-10">
+                          {/* Soft glow taken from the poster itself */}
+                          {selectedMovie.poster_path && (
+                            <img
+                              src={`${IMAGE_BASE_URL}/w500${selectedMovie.poster_path}`}
+                              alt=""
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-[0.12] blur-3xl [mask-image:linear-gradient(transparent,#000_25%,#000_75%,transparent)]"
+                            />
+                          )}
 
-                          <h3 className="mt-2 text-balance break-words text-xl font-black leading-tight sm:mt-4 sm:text-2xl lg:text-4xl">
+                          {/* Tear line: horizontal on phones, vertical from md up */}
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-x-4 top-0 border-t border-dashed border-[#00A8E0]/35 md:inset-x-auto md:inset-y-4 md:left-0 md:border-l md:border-t-0"
+                          />
+                          <Notch className="-left-2 -top-2" />
+                          <Notch className="-right-2 -top-2 md:-bottom-2 md:-left-2 md:right-auto md:top-auto" />
+
+                          <h3 className="relative text-balance break-words text-2xl font-black leading-tight tracking-tight sm:text-3xl lg:text-4xl">
                             {selectedMovie.title}
                           </h3>
 
-                          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-white/50 sm:mt-5 sm:gap-x-4 sm:text-sm">
+                          <div className="relative mt-3 flex flex-wrap items-center gap-2 text-xs font-medium text-white/70 sm:mt-4 sm:text-sm">
                             {selectedMovie.release_date && (
-                              <span>
+                              <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1">
                                 {selectedMovie.release_date.slice(0, 4)}
                               </span>
                             )}
 
-                            <span className="flex items-center gap-1.5 text-yellow-400">
+                            <span className="flex items-center gap-1.5 rounded-full border border-yellow-400/25 bg-yellow-400/[0.07] px-3 py-1 font-semibold text-yellow-400">
                               <Star size={15} fill="currentColor" />
 
                               {selectedMovie.vote_average
@@ -1297,33 +1347,38 @@ function Movies() {
                             </span>
 
                             {selectedMovie.runtime > 0 && (
-                              <span>{selectedMovie.runtime} min</span>
+                              <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1">
+                                {selectedMovie.runtime} min
+                              </span>
                             )}
                           </div>
 
-                          <p className="mt-4 text-pretty text-xs leading-6 text-white/55 sm:mt-6 sm:text-sm sm:leading-7">
+                          <p className="relative mt-4 text-pretty text-sm leading-6 text-white/60 sm:mt-5 sm:leading-7">
                             {selectedMovie.overview ||
-                              "No movie description is currently available."}
+                              "No description available."}
                           </p>
 
-                          <div className="mt-5 flex flex-wrap gap-2.5 sm:mt-8 sm:gap-3">
+                          <div className="relative mt-6 flex flex-wrap gap-3 sm:mt-8">
                             <button
                               type="button"
                               onClick={handleSpin}
                               disabled={busy}
-                              className="flex min-h-11 flex-1 cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-full bg-[#00A8E0] px-4 py-2.5 text-[11px] font-bold tracking-wider text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-not-allowed disabled:opacity-50 [@media(hover:hover)]:hover:bg-[#0095C8] sm:flex-none sm:px-6 sm:text-xs"
+                              className="group flex min-h-11 flex-1 whitespace-nowrap cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-full bg-[#00A8E0] px-5 py-2.5 text-sm font-bold text-white shadow-[0_0_28px_rgba(0,168,224,0.3)] transition-[background-color,box-shadow] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-not-allowed disabled:opacity-50 [@media(hover:hover)]:hover:bg-[#0095C8] [@media(hover:hover)]:hover:shadow-[0_0_44px_rgba(0,168,224,0.45)] sm:flex-none sm:px-7"
                             >
-                              <Shuffle size={15} />
-                              SPIN AGAIN
+                              <Shuffle
+                                size={16}
+                                className="transition-transform duration-500 group-hover:rotate-180"
+                              />
+                              Spin again
                             </button>
 
                             <button
                               type="button"
                               onClick={scrollToGenres}
                               disabled={spinning || preparing}
-                              className="min-h-11 flex-1 cursor-pointer touch-manipulation rounded-full border border-white/10 px-4 py-2.5 text-[11px] font-bold tracking-wider text-white/60 transition-[border-color,color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70 disabled:cursor-not-allowed disabled:opacity-50 [@media(hover:hover)]:hover:border-[#00A8E0]/40 [@media(hover:hover)]:hover:text-white sm:flex-none sm:px-6 sm:text-xs"
+                              className="min-h-11 flex-1 cursor-pointer touch-manipulation rounded-full border border-white/15 px-5 py-2.5 text-sm font-semibold text-white/70 transition-[border-color,color,background-color] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00A8E0]/70 disabled:cursor-not-allowed disabled:opacity-50 [@media(hover:hover)]:hover:border-[#00A8E0]/60 [@media(hover:hover)]:hover:bg-[#00A8E0]/10 [@media(hover:hover)]:hover:text-white sm:flex-none sm:px-7"
                             >
-                              SELECT GENRES
+                              Genres
                             </button>
                           </div>
                         </div>
@@ -1339,7 +1394,7 @@ function Movies() {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0 }}
-                      className="flex items-center justify-center gap-2.5 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-center text-xs text-red-300 sm:gap-3 sm:px-5 sm:py-4 sm:text-sm"
+                      className="flex items-center justify-center gap-3 rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3.5 text-center text-sm text-red-300 sm:px-5 sm:py-4"
                     >
                       <X size={17} className="shrink-0" />
                       {error}
@@ -1352,13 +1407,20 @@ function Movies() {
         </section>
 
         {/* Footer */}
-        <footer className="relative z-10 border-t border-white/[0.07] px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 text-center sm:pt-8">
-          <p className="text-[11px] font-bold tracking-[0.25em] text-white/50 sm:text-xs">
-            REELRUSH
+        <footer className="relative z-10 mt-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2 text-center">
+          {/* Film strip divider */}
+          <div
+            aria-hidden="true"
+            className="mx-auto mb-6 h-[3px] w-full max-w-4xl [mask-image:linear-gradient(90deg,transparent,#000_30%,#000_70%,transparent)]"
+            style={SPROCKETS_X}
+          />
+
+          <p className="text-xs font-bold tracking-[0.34em] text-white sm:text-sm">
+            REEL<span style={{ color: MOVIE_ACCENT }}>RUSH</span>
           </p>
 
-          <p className="mt-2 text-[10px] tracking-[0.15em] text-white/25">
-            STOP SCROLLING. START WATCHING.
+          <p className="mt-3 text-[10px] tracking-[0.12em] text-zinc-600 sm:text-[11px]">
+            © {new Date().getFullYear()} REELRUSH
           </p>
         </footer>
       </main>
