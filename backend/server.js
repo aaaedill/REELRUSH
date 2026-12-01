@@ -1,7 +1,5 @@
-
 const express = require("express");
 const cors = require("cors");
-const mongoose = require("mongoose");
 require("dotenv").config();
 
 // Import routes after loading environment variables
@@ -10,11 +8,23 @@ const tvRoutes = require("./routes/tvRoutes");
 
 const app = express();
 
+// Allowed frontend origins
+const allowedOrigins = [
+  "http://localhost:5173",
+  process.env.FRONTEND_URL,
+].filter(Boolean);
+
 // Middleware
 app.use(
   cors({
-    origin: "http://localhost:5173",
-    credentials: true,
+    origin: (origin, callback) => {
+      // Allow requests without an origin (Postman, server-to-server, etc.)
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Not allowed by CORS"));
+    },
   })
 );
 
@@ -34,27 +44,9 @@ app.use("/api/movies", movieRoutes);
 // TV-series routes
 app.use("/api/series", tvRoutes);
 
-// Database connection
-const connectDB = async () => {
-  try {
-    await mongoose.connect(process.env.MONGODB_URI);
-
-    console.log("MongoDB connected successfully!");
-  } catch (error) {
-    console.error("MongoDB connection failed:", error.message);
-    process.exit(1);
-  }
-};
-
 // Start server
-const startServer = async () => {
-  await connectDB();
+const PORT = process.env.PORT || 5000;
 
-  const PORT = process.env.PORT || 5000;
-
-  app.listen(PORT, () => {
-    console.log(`REELRUSH server running on port ${PORT}`);
-  });
-};
-
-startServer();
+app.listen(PORT, () => {
+  console.log(`REELRUSH server running on port ${PORT}`);
+});
