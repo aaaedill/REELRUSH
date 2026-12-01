@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import {
@@ -95,7 +95,7 @@ function MoodReel({ reduceMotion }) {
 
         <div className="relative my-1.5 h-9 overflow-hidden lg:h-11">
           {/* The projector gate: marks the current frame */}
-          <span className="absolute inset-y-0 left-[35%] w-[30%] rounded-md border border-[#E50914]/50 bg-[#E50914]/[0.08] shadow-[0_0_24px_rgba(229,9,20,0.22)]" />
+          <span className="absolute inset-y-0 left-[35%] w-[30%] rounded-md border border-[#E50914]/50 bg-[#E50914]/[0.06]" />
 
           {MOODS.map((mood, i) => {
             // Circular distance from the active frame.
@@ -127,7 +127,7 @@ function MoodReel({ reduceMotion }) {
 }
 
 // A mode card shaped like a cinema ticket.
-function TicketCard({ mode, reduceMotion, onSelect, onSpotlight, onLight }) {
+function TicketCard({ mode, reduceMotion, onSelect }) {
   const Icon = mode.icon;
 
   return (
@@ -135,11 +135,6 @@ function TicketCard({ mode, reduceMotion, onSelect, onSpotlight, onLight }) {
       type="button"
       aria-label={mode.aria}
       onClick={onSelect}
-      onMouseMove={onSpotlight}
-      onMouseEnter={() => onLight(mode.key, true)}
-      onMouseLeave={() => onLight(mode.key, false)}
-      onFocus={() => onLight(mode.key, true)}
-      onBlur={() => onLight(mode.key, false)}
       whileHover={reduceMotion ? undefined : { y: -4 }}
       whileTap={reduceMotion ? undefined : { scale: 0.98 }}
       transition={{ type: "spring", stiffness: 300, damping: 26 }}
@@ -147,20 +142,10 @@ function TicketCard({ mode, reduceMotion, onSelect, onSpotlight, onLight }) {
         "--c": mode.color,
         "--b": `rgba(${mode.rgb},0.32)`,
         "--bh": `rgba(${mode.rgb},0.75)`,
-        "--sh": `rgba(${mode.rgb},0.26)`,
-        background: `linear-gradient(165deg, rgba(${mode.rgb},0.16), rgba(${mode.rgb},0.025) 68%)`,
+        background: `linear-gradient(165deg, rgba(${mode.rgb},0.1), rgba(${mode.rgb},0.02) 68%)`,
       }}
-      className="group relative flex min-h-[148px] cursor-pointer touch-manipulation select-none flex-col overflow-hidden rounded-2xl border border-[color:var(--b)] text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] transition-[border-color,box-shadow] duration-500 [-webkit-tap-highlight-color:transparent] hover:border-[color:var(--bh)] hover:shadow-[0_20px_60px_var(--sh),inset_0_1px_0_rgba(255,255,255,0.1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--c)] focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:min-h-[176px] lg:min-h-[220px] lg:rounded-3xl"
+      className="group relative flex min-h-[148px] cursor-pointer touch-manipulation select-none flex-col overflow-hidden rounded-2xl border border-[color:var(--b)] text-left transition-[border-color] duration-500 [-webkit-tap-highlight-color:transparent] hover:border-[color:var(--bh)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--c)] focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:min-h-[176px] lg:min-h-[220px] lg:rounded-3xl"
     >
-      {/* Cursor spotlight (hover-capable devices only) */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100 [@media(hover:none)]:hidden"
-        style={{
-          background: `radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(${mode.rgb},0.22), transparent 70%)`,
-        }}
-      />
-
       {/* One-time light sweep on load */}
       {!reduceMotion && (
         <motion.span
@@ -168,7 +153,7 @@ function TicketCard({ mode, reduceMotion, onSelect, onSpotlight, onLight }) {
           initial={{ x: "-160%" }}
           animate={{ x: "360%" }}
           transition={{ duration: 1.4, delay: 1.3, ease: EASE }}
-          className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/[0.09] to-transparent"
+          className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/[0.05] to-transparent"
         />
       )}
 
@@ -184,7 +169,7 @@ function TicketCard({ mode, reduceMotion, onSelect, onSpotlight, onLight }) {
       {/* Ticket body */}
       <span className="relative flex flex-1 items-start justify-between p-4 sm:p-5 lg:p-7">
         <span
-          className="flex h-10 w-10 items-center justify-center rounded-full border transition-[transform,box-shadow] duration-500 ease-out group-hover:-rotate-6 group-hover:scale-105 group-hover:shadow-[0_0_24px_var(--sh)] sm:h-12 sm:w-12 lg:h-16 lg:w-16"
+          className="flex h-10 w-10 items-center justify-center rounded-full border transition-transform duration-500 ease-out group-hover:-rotate-6 group-hover:scale-105 sm:h-12 sm:w-12 lg:h-16 lg:w-16"
           style={{
             color: mode.color,
             borderColor: `rgba(${mode.rgb},0.45)`,
@@ -223,7 +208,6 @@ function TicketCard({ mode, reduceMotion, onSelect, onSpotlight, onLight }) {
 function Home() {
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
-  const pageRef = useRef(null);
 
   // Page-load entrance. Plain fade for reduced motion.
   const enter = (y, duration, delay = 0, blur = false) =>
@@ -259,54 +243,8 @@ function Home() {
           transition: { duration: 0.6, delay, ease: EASE },
         };
 
-  // Cursor-follow spotlight: writes CSS variables directly on the element,
-  // so it never triggers a React re-render.
-  const handleSpotlight = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
-  };
-
-  // "House lights": the room takes on the colour of the focused ticket.
-  // Also written straight to the DOM, so no re-render.
-  const handleLight = (key, on) => {
-    const style = pageRef.current?.style;
-    if (!style) return;
-    style.setProperty(`--light-${key}`, on ? "1" : "0");
-    // Dim the default red glow while the blue one is on.
-    if (key === "movies") style.setProperty("--light-home", on ? "0" : "1");
-  };
-
   return (
-    <main
-      ref={pageRef}
-      className="relative isolate flex min-h-screen flex-col overflow-x-clip bg-black text-white antialiased selection:bg-[#E50914]/40 selection:text-white"
-    >
-      {/* Ambient projector light */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[640px]"
-      >
-        <div
-          className="absolute inset-0 transition-opacity duration-700"
-          style={{
-            opacity: "var(--light-home, 1)",
-            background:
-              "radial-gradient(60% 55% at 50% 0%, rgba(229,9,20,0.13), transparent 100%)",
-          }}
-        />
-        {MODES.map((mode) => (
-          <div
-            key={mode.key}
-            className="absolute inset-0 transition-opacity duration-700"
-            style={{
-              opacity: `var(--light-${mode.key}, 0)`,
-              background: `radial-gradient(70% 70% at 50% 25%, rgba(${mode.rgb},0.13), transparent 100%)`,
-            }}
-          />
-        ))}
-      </div>
-
+    <main className="relative isolate flex min-h-screen flex-col overflow-x-clip bg-black text-white antialiased selection:bg-[#E50914]/40 selection:text-white">
       {/* Header: logo left, tagline right */}
       <motion.header
         initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
@@ -317,19 +255,19 @@ function Home() {
         <div className="group flex min-w-0 cursor-default items-center gap-2">
           <Clapperboard
             size={20}
-            className="shrink-0 text-[#E50914] drop-shadow-[0_0_8px_rgba(229,9,20,0.55)] transition-transform duration-500 ease-out group-hover:-rotate-6 group-hover:scale-110 lg:h-6 lg:w-6"
+            className="shrink-0 text-[#E50914] transition-transform duration-500 ease-out group-hover:-rotate-6 group-hover:scale-110 lg:h-6 lg:w-6"
           />
           <h1 className="text-sm font-bold tracking-[0.2em] sm:text-base lg:text-xl">
             REEL<span className="text-[#E50914]">RUSH</span>
           </h1>
         </div>
 
-        <div className="flex shrink-0 cursor-default items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.02] px-3 py-1.5 text-[10px] font-medium tracking-[0.12em] text-zinc-500 backdrop-blur transition-colors duration-300 hover:border-white/20 hover:text-zinc-300 sm:text-[11px] sm:tracking-[0.16em] lg:px-4 lg:py-2 lg:text-xs">
+        <div className="flex shrink-0 cursor-default items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.02] px-3 py-1.5 text-[10px] font-medium tracking-[0.12em] text-zinc-500 transition-colors duration-300 hover:border-white/20 hover:text-zinc-300 sm:text-[11px] sm:tracking-[0.16em] lg:px-4 lg:py-2 lg:text-xs">
           <span className="relative flex h-1.5 w-1.5 shrink-0">
             {!reduceMotion && (
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#E50914] opacity-60" />
             )}
-            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#E50914] shadow-[0_0_8px_rgba(229,9,20,0.8)]" />
+            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#E50914]" />
           </span>
           <span className="sm:hidden">Watch decider</span>
           <span className="hidden sm:inline">Your personal watch decider</span>
@@ -355,19 +293,18 @@ function Home() {
           <motion.span
             {...enter(22, 0.9, 0.36, true)}
             className="block pb-1 text-[#E50914]"
-            style={{ textShadow: "0 0 48px rgba(229,9,20,0.5)" }}
           >
             Let us decide.
           </motion.span>
         </h2>
 
-        {/* Lens-flare underline */}
+        {/* Underline */}
         <motion.span
           aria-hidden="true"
           initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scaleX: 0 }}
           animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scaleX: 1 }}
           transition={{ duration: 1.1, delay: 0.7, ease: EASE }}
-          className="mt-3 block h-px w-40 bg-gradient-to-r from-transparent via-[#E50914] to-transparent shadow-[0_0_14px_rgba(229,9,20,0.7)] sm:w-64 lg:mt-4 lg:w-96"
+          className="mt-3 block h-px w-40 bg-gradient-to-r from-transparent via-[#E50914] to-transparent sm:w-64 lg:mt-4 lg:w-96"
         />
 
         <motion.p
@@ -388,8 +325,6 @@ function Home() {
               mode={mode}
               reduceMotion={reduceMotion}
               onSelect={() => navigate(mode.path)}
-              onSpotlight={handleSpotlight}
-              onLight={handleLight}
             />
           ))}
         </motion.div>
@@ -430,7 +365,7 @@ function Home() {
                   {...reveal(index * 0.09)}
                   className="group flex cursor-default flex-col items-center px-1"
                 >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E50914]/35 bg-black text-[#E50914] shadow-[inset_0_0_14px_rgba(229,9,20,0.14)] transition-[transform,border-color,box-shadow] duration-500 group-hover:-translate-y-0.5 group-hover:border-[#E50914] group-hover:shadow-[inset_0_0_14px_rgba(229,9,20,0.25),0_0_22px_rgba(229,9,20,0.4)] sm:h-12 sm:w-12 lg:h-14 lg:w-14">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E50914]/35 bg-black text-[#E50914] transition-[transform,border-color] duration-500 group-hover:-translate-y-0.5 group-hover:border-[#E50914] sm:h-12 sm:w-12 lg:h-14 lg:w-14">
                     <Icon className="h-4 w-4 lg:h-5 lg:w-5" />
                   </span>
                   <span className="mt-3 text-[9px] font-semibold tabular-nums tracking-[0.24em] text-white/25 transition-colors duration-300 group-hover:text-[#E50914] lg:text-[11px]">
